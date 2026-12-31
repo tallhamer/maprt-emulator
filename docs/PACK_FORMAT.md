@@ -54,6 +54,7 @@ A session recorded by MapApp's **Session Capture** also has, in `session.json`:
 | `patient` | `{"id", "name"}`: the replacement values. Exactly one patient per pack. |
 | `appliance` | `{"server", "apiVersion"}`: the recorded `Server` header and `ping` value. Never a hostname. |
 | `counts` | `{"sessions", "calls", "surfaces", "maps", "beamChecks", "dicomFiles"}` |
+| `mapIsocenters` | *Optional.* `[{"x", "y", "z"}, …]`, mm: the isocenters the recorded maps were asked for at (as sent: a surface correction is already in them). The emulator doesn't read it. |
 | `sizes` | `{"uncompressed", "dicom"}` in bytes. The zip's own size is in the release's notes: a manifest can't know the size of the archive it's inside. |
 | `includesDicom` | `{"plan", "struct", "ct"}`, each `true` or `false` |
 | `files` | `{"<path in the zip>": "<sha256>"}` for every other file |
@@ -194,8 +195,9 @@ its manifest's `name`, not its file name.
   are otherwise matched exactly. When one request was recorded more than once, the first reply is
   served. **A GetMap that wasn't recorded** gets a map recorded for another request, of the requested
   resolution (real appliance output, but not this request's data; the same request always gets the
-  same one), or, with none of that resolution, a computed (synthetic) map. The server log says
-  which. A surface listed but never fetched gets neither (above). **A beam check that wasn't
+  same one), or, with none of that resolution, a computed (synthetic) map. When the same surface,
+  room, position and buffers were recorded at another isocenter only, the map is always computed (at
+  the isocenter asked for, as a beam check is). The server log says which. A surface listed but never fetched gets neither (above). **A beam check that wasn't
   recorded** is derived from the high-resolution map recorded for the same surface, room, position,
   buffers and isocenter (a beam is safe when every control point, to the whole degree, is clear on
   it), when every control point is on that map; otherwise it's computed (synthetic).

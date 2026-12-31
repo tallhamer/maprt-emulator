@@ -83,7 +83,8 @@ change; never `…/latest/…`. The packs are CC BY 4.0 ([`LICENSE-packs`](LICEN
 - **A surface listed but never fetched** stays in the list, and fetching it answers
   `SurfaceNotFound`.
 - **A GetMap that wasn't recorded** gets a map recorded for another request of the same resolution
-  (real appliance output, not this request's data), else a computed one. **A beam check that
+  (real appliance output, not this request's data), else a computed one. When its setup was recorded
+  at another isocenter only, the map is computed at the one asked for. **A beam check that
   wasn't recorded** is derived from the high-resolution map recorded for the same parameters, else
   computed.
 - **The `Server` header and the ping version** are the newest appliance the packs were recorded on.
@@ -133,6 +134,9 @@ token, a server error, a slow or throttled server, a truncated or shuffled map).
 
 ## Changes
 
+* **0.1.3:** when a pack has a map for the same surface, room, position and buffers but only at another
+  isocenter, GetMap now computes one at the isocenter asked for, as GetBeamDeliveryStatus does, instead of
+  serving a map recorded for some other request. Recorded requests answer as before.
 * **0.1.2:** synthetic maps (served when no recorded map matches a request, or with
   `--map-source synthetic`): corrected couch sign, vertical axis and isocenter registration, so
   beams swinging over the body are blocked more often than those swinging past the head, as on a

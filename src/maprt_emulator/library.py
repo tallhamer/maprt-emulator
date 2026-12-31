@@ -95,6 +95,14 @@ def request_key(model):
                       sort_keys=True, separators=(",", ":"))
 
 
+def _setup_and_isocenter(key):
+    """A GetMap key's fields without its isocenter and resolution, and the isocenter."""
+    fields = json.loads(key)
+    isocenter = fields.pop("Isocenter", None)
+    fields.pop("HighResolution", None)
+    return fields, isocenter
+
+
 def recorded_key(route, body):
     """:func:`request_key` for a recorded request ``body`` to ``route`` (:data:`GETMAP` or
     :data:`BEAMS`), or ``None`` if the body isn't one the route would accept."""
@@ -353,6 +361,13 @@ class PackLibrary:
         """``GET /patients/{id}/surfaces`` for a patient with a recorded list: the first recorded
         reply, its ``data`` the union of every recorded list."""
         return {**self.patient_replies[patient_id].body, "data": self.patients[patient_id]}
+
+    def recorded_at_another_isocenter(self, key):
+        """Whether a map was recorded for the request ``key`` in everything but its isocenter (of
+        either resolution: a client asks for both, and they should come from one place). A map
+        recorded there says nothing about this isocenter, so one is computed instead of picked."""
+        setup, isocenter = _setup_and_isocenter(key)
+        return any(other == setup and at != isocenter for other, at in map(_setup_and_isocenter, self.maps))
 
     def random_map(self, high_resolution, key, seed=0):
         """A recorded map of the requested resolution for a request with none of its own, or

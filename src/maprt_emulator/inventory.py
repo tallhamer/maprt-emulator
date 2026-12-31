@@ -203,7 +203,7 @@ def _not_recorded():
     return [_h(2, "A request that wasn't recorded"),
             _ul([(f"`{GETMAP}`: a map recorded for another request of the same resolution (real appliance output, "
                   "but **not this request's data**; the same request always gets the same one), else a computed "
-                  "(synthetic) map. On a surface listed but never fetched: `SurfaceNotFound`."),
+                  "(synthetic) map. For a setup recorded at another isocenter only, always a computed one. On a surface listed but never fetched: `SurfaceNotFound`."),
                  (f"`{BEAMS}`: derived from the high-resolution map recorded for the same surface, room, position, "
                   "buffers and isocenter, when every control point is on it; else computed (synthetic). On a "
                   "surface listed but never fetched: `SurfaceNotFound`."),

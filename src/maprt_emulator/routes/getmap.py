@@ -30,11 +30,14 @@ Two consequences of streaming that are worth noticing:
 3. the emulator's own errors: an unknown surface, or one listed but never fetched (rule A: there's
    no mesh to make a map from), is ``SurfaceNotFound``; a room not in the union is
    ``TreatmentRoomNotFound``;
-4. **a recorded map of the requested resolution, chosen for this request but recorded for another**
+4. for a setup recorded only at another isocenter (same surface, room, position and buffers), the
+   model's map, computed at this one, as GetBeamDeliveryStatus computes its verdicts there — source
+   ``synthetic``;
+5. **a recorded map of the requested resolution, chosen for this request but recorded for another**
    — real appliance output, but **not this request's data** — source ``random-recorded``;
-5. the model's map, computed from the recorded mesh — source ``synthetic``.
+6. the model's map, computed from the recorded mesh — source ``synthetic``.
 
-``--map-source recorded`` allows only 1 (and 2–3); ``synthetic`` skips 1 and 4. The source is in the
+``--map-source recorded`` allows only 1 (and 2–3); ``synthetic`` skips 1 and 5. The source is in the
 log line, and in ``X-Emulator-Map-Source`` with ``--source-headers``.
 """
 
@@ -117,7 +120,9 @@ def resolve_from_packs(app, body):
         raise envelope.MapRTFailure(
             envelope.NO_RECORDED_MAP,
             detail="--map-source recorded is set and no map was recorded for this request.")
-    if settings.map_source != "synthetic":
+    if settings.map_source != "synthetic" and library.recorded_at_another_isocenter(key):
+        logger.info("GetMap: this setup was recorded at another isocenter; computing the map at this one")
+    elif settings.map_source != "synthetic":
         other = library.random_map(body.high_resolution, key, settings.seed)
         if other is not None:
             logger.warning("GetMap: no map was recorded for this request; serving one recorded for another "

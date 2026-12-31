@@ -129,3 +129,43 @@ class TestNotRecordedForThisRequest:
     def test_no_source_header_by_default(self, client_factory, tmp_path):
         with client_factory(packs_dir=packs_dir(tmp_path), map_seconds=0.0) as client:
             assert "x-emulator-map-source" not in client.post("/integration/GetMap", json=REQUEST).headers
+
+
+MOVED = {**REQUEST, "Isocenter": {"x": 30.0, "y": 98.6, "z": -1.71}}
+
+
+class TestRecordedAtAnotherIsocenter:
+    """The setup was recorded, but not at this isocenter: the model computes, as it does for a beam check."""
+
+    @pytest.mark.parametrize("high", [False, True])
+    def test_is_computed_at_the_one_asked_for(self, post, high):
+        files = clean_files()
+        add_map(files, "09", {**REQUEST, "HighResolution": True, "CouchBuffer": 30.0}, HIGH_MAP)  # another setup's
+        reply = post({**MOVED, "HighResolution": high}, files)  # only low-res was recorded for this one
+        assert reply.headers["x-emulator-map-source"] == "synthetic"
+        assert reply.content == post({**MOVED, "HighResolution": high}, files, map_source="synthetic").content
+
+    def test_the_recorded_request_answers_as_before(self, post):
+        assert post(REQUEST).headers["x-emulator-map-source"] == "recorded"
+        assert post({**REQUEST, "Isocenter": {**REQUEST["Isocenter"], "x": -0.0}}).content == MAP
+
+    def test_another_setup_still_gets_a_recorded_map(self, post):
+        reply = post({**MOVED, "CouchBuffer": 30.0})
+        assert reply.headers["x-emulator-map-source"] == "random-recorded"
+
+    def test_only_recorded_maps_means_only_those(self, post):
+        assert post(MOVED, map_source="recorded").json()["errorCode"] == "NoRecordedMap"
+
+    def test_the_map_and_the_beam_check_agree_there(self, client_factory, tmp_path):
+        with client_factory(packs_dir=packs_dir(tmp_path), map_seconds=0.0, source_headers=True) as client:
+            text = client.post("/integration/GetMap", json={**MOVED, "HighResolution": True}).text
+            clear = {(int(float(c)), int(float(g))): ok == "1"
+                     for c, g, ok in (line.split(",") for line in text.splitlines()[1:-1])}
+            cells = [(couch, gantry) for couch in (0, 30, 90, 330) for gantry in range(0, 360, 15)]
+            beams = [{"beamNumber": n, "controlPoints": [{"gantryAngle": float(gantry), "couchAngle": float(couch)}]}
+                     for n, (couch, gantry) in enumerate(cells, start=1)]
+            body = {key: value for key, value in MOVED.items() if key != "HighResolution"}
+            reply = client.post("/integration/GetBeamDeliveryStatus", json={**body, "BeamList": beams})
+        assert reply.headers["x-emulator-beam-source"] == "synthetic"
+        verdicts = {status["beamNumber"]: status["isSafe"] for status in reply.json()["data"]["statuses"]}
+        assert [verdicts[n] for n in range(1, len(cells) + 1)] == [clear[cell] for cell in cells]
